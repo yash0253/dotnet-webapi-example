@@ -8,6 +8,9 @@ pool:
 variables:
   buildConfiguration: 'Release'
   imageRepository: 'devops-api'
+  dockerRegistryServiceConnection: 'sc-weather-acr'
+  containerRegistry: 'devopslearningacr20261223.azurecr.io'
+  imageTag: '$(Build.BuildId)'
 
 steps:
   - task: UseDotNet@2
@@ -22,8 +25,14 @@ steps:
   - script: dotnet build dotnet-webapi-example.csproj --configuration $(buildConfiguration) --no-restore
     displayName: 'Build .NET Application'
 
-  - script: docker build -t $(imageRepository):$(Build.BuildId) .
-    displayName: 'Build Docker Image'
-
-  - script: docker images
-    displayName: 'Verify Docker Image'
+  - task: Docker@2
+    displayName: 'Build and Push Docker Image to ACR'
+    inputs:
+      command: 'buildAndPush'
+      containerRegistry: '$(dockerRegistryServiceConnection)'
+      repository: '$(imageRepository)'
+      dockerfile: '$(Build.SourcesDirectory)/Dockerfile'
+      buildContext: '$(Build.SourcesDirectory)'
+      tags: |
+        $(imageTag)
+        latest
