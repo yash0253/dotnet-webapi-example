@@ -7,6 +7,7 @@ pool:
 
 variables:
   buildConfiguration: 'Release'
+  imageRepository: 'devops-api'
 
 steps:
   - task: UseDotNet@2
@@ -20,3 +21,9 @@ steps:
 
   - script: dotnet build dotnet-webapi-example.csproj --configuration $(buildConfiguration) --no-restore
     displayName: 'Build .NET Application'
+
+  - script: docker build -t $(imageRepository):$(Build.BuildId) .
+    displayName: 'Build Docker Image'
+
+  - script: docker images
+    displayName: 'Verify Docker Image'
