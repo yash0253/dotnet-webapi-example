@@ -1,0 +1,59 @@
+
+apiVersion: apps/v1
+kind: Deployment
+
+metadata:
+  name: weather-api
+  namespace: devops-demo
+
+spec:
+  replicas: 1
+
+  selector:
+    matchLabels:
+      app: weather-api
+
+  template:
+    metadata:
+      labels:
+        app: weather-api
+
+    spec:
+      containers:
+        - name: weather-api
+          image: devopslearningacr20261223.azurecr.io/devops-api:v5
+          imagePullPolicy: IfNotPresent
+
+          envFrom:
+            - configMapRef:
+                name: weather-config
+            - secretRef:
+                name: weather-secret
+
+          ports:
+            - containerPort: 8080
+              protocol: TCP
+
+          readinessProbe:
+            httpGet:
+              path: /probe/ready
+              port: 8080
+
+          livenessProbe:
+            httpGet:
+              path: /probe/live
+              port: 8080
+
+
+# Field	Explanation
+# apiVersion	Kubernetes API version for Deployment
+# kind	Type of Kubernetes resource
+# metadata.name	Deployment name
+# namespace	Namespace where it will be created
+# replicas: 1	Maintain one Pod
+# selector	Identifies Pods managed by Deployment
+# template	Blueprint used to create Pods
+# image	Image pulled from Azure Container Registry
+# containerPort	Application container port
+# readinessProbe	Checks whether the app is ready to receive traffic
+# livenessProbe	Checks whether the app is healthy

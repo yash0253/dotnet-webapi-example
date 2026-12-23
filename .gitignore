@@ -3,3 +3,33 @@
 perf-tests/*-report.html
 perf-tests/*-report.json
 perf-tests/*-results.jsonl
+
+# Terraform
+**/.terraform/*
+*.tfstate
+*.tfstate.*
+*.tfvars
+*.tfvars.json
+!*.tfvars.example
+
+# Terraform crash logs
+crash.log
+crash.*.log
+
+# Sensitive environment files
+.env
+.env.*
+
+# Local credentials and private key material
+.azure/
+credentials.json
+service-principal*.json
+*.pem
+*.key
+*.p12
+*.pfx
+
+# IDE and operating system
+.vscode/
+.DS_Store
+Thumbs.db
