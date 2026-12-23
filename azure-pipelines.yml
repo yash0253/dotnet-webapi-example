@@ -1,0 +1,22 @@
+
+trigger:
+  - main
+
+pool:
+  vmImage: 'ubuntu-latest'
+
+variables:
+  buildConfiguration: 'Release'
+
+steps:
+  - task: UseDotNet@2
+    displayName: 'Install .NET 10 SDK'
+    inputs:
+      packageType: 'sdk'
+      version: '10.x'
+
+  - script: dotnet restore dotnet-webapi-example.csproj
+    displayName: 'Restore NuGet Packages'
+
+  - script: dotnet build dotnet-webapi-example.csproj --configuration $(buildConfiguration) --no-restore
+    displayName: 'Build .NET Application'
