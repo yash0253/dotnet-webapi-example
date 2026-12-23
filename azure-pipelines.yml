@@ -36,3 +36,15 @@ steps:
       tags: |
         $(imageTag)
         latest
+
+  - task: Docker@2
+    displayName: 'Build and Push Docker Image'
+    inputs:
+      command: 'buildAndPush'
+      containerRegistry: 'sc-weather-acr'
+      repository: 'devops-api'
+      dockerfile: '$(Build.SourcesDirectory)/Dockerfile'
+      buildContext: '$(Build.SourcesDirectory)'
+      tags: |
+         $(Build.BuildId)
+         latest
