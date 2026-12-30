@@ -1,4 +1,3 @@
-
 trigger:
   - main
 
@@ -61,8 +60,16 @@ steps:
         echo "Installing kubelogin..."
 
         az aks install-cli \
-          --install-kubectl false \
-          --install-kubelogin true
+          --kubectl-install-location "$(Agent.TempDirectory)/kubectl" \
+          --kubelogin-install-location "$(Agent.TempDirectory)/kubelogin"
+
+        chmod +x "$(Agent.TempDirectory)/kubectl"
+        chmod +x "$(Agent.TempDirectory)/kubelogin"
+
+        export PATH="$(Agent.TempDirectory):$PATH"
+
+        kubectl version --client
+        kubelogin --version
 
         echo "Configuring Azure Pipelines authentication..."
 
