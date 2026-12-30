@@ -45,6 +45,7 @@ steps:
     displayName: 'Deploy Weather API to AKS'
     inputs:
       azureSubscription: 'sc-weather-aks'
+      addSpnToEnvironment: true
       scriptType: 'bash'
       scriptLocation: 'inlineScript'
       inlineScript: |
@@ -82,6 +83,34 @@ steps:
           --overwrite-existing
 
         echo "Configuring Azure Pipelines authentication..."
+
+        if [ -n "${AZURESUBSCRIPTION_TENANT_ID:-}" ]; then
+          echo "AZURESUBSCRIPTION_TENANT_ID: present"
+        else
+          echo "AZURESUBSCRIPTION_TENANT_ID: missing"
+        fi
+
+        if [ -n "${AZURESUBSCRIPTION_CLIENT_ID:-}" ]; then
+          echo "AZURESUBSCRIPTION_CLIENT_ID: present"
+        else
+          echo "AZURESUBSCRIPTION_CLIENT_ID: missing"
+        fi
+
+        if [ -n "${AZURESUBSCRIPTION_SERVICE_CONNECTION_ID:-}" ]; then
+          echo "AZURESUBSCRIPTION_SERVICE_CONNECTION_ID: present"
+        else
+          echo "AZURESUBSCRIPTION_SERVICE_CONNECTION_ID: missing"
+        fi
+
+        if [ -z "${AZURESUBSCRIPTION_TENANT_ID:-}" ]; then
+          if [ -n "${tenantId:-}" ]; then
+            export AZURE_TENANT_ID="$tenantId"
+            echo "Using AzureCLI@2 tenantId fallback: present"
+          else
+            echo "AzureCLI@2 tenantId fallback: missing"
+            exit 1
+          fi
+        fi
 
         kubelogin convert-kubeconfig -l azurepipelines
 
