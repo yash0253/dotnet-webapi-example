@@ -48,46 +48,61 @@ steps:
       scriptType: 'bash'
       scriptLocation: 'inlineScript'
       inlineScript: |
-        set -e
+        set -euo pipefail
 
-        echo "Getting AKS credentials..."
+        test -n "${SYSTEM_ACCESSTOKEN:-}" || {
+          echo "SYSTEM_ACCESSTOKEN is not available to this task."
+          exit 1
+        }
+
+        test -n "${SYSTEM_OIDCREQUESTURI:-}" || {
+          echo "SYSTEM_OIDCREQUESTURI is not available to this task."
+          exit 1
+        }
+
+        echo "Installing kubectl and kubelogin..."
+        KUBE_TOOLS_DIR="$(Agent.TempDirectory)/kube-tools"
+        mkdir -p "$KUBE_TOOLS_DIR"
+
+        az aks install-cli \
+          --install-location "$KUBE_TOOLS_DIR/kubectl" \
+          --kubelogin-install-location "$KUBE_TOOLS_DIR/kubelogin"
+
+        chmod +x "$KUBE_TOOLS_DIR/kubectl" "$KUBE_TOOLS_DIR/kubelogin"
+        export PATH="$KUBE_TOOLS_DIR:$PATH"
+
+        kubectl version --client
+        kubelogin --version
+
+        echo "Getting AKS user credentials..."
 
         az aks get-credentials \
           --resource-group rg-devops-learning \
           --name aks-devops-learning \
           --overwrite-existing
 
-        echo "Installing kubelogin..."
-
-        az aks install-cli \
-          --kubectl-install-location "$(Agent.TempDirectory)/kubectl" \
-          --kubelogin-install-location "$(Agent.TempDirectory)/kubelogin"
-
-        chmod +x "$(Agent.TempDirectory)/kubectl"
-        chmod +x "$(Agent.TempDirectory)/kubelogin"
-
-        export PATH="$(Agent.TempDirectory):$PATH"
-
-        kubectl version --client
-        kubelogin --version
-
         echo "Configuring Azure Pipelines authentication..."
 
         kubelogin convert-kubeconfig -l azurepipelines
 
-        echo "Checking current deployment..."
+        echo "Reading the existing container name..."
 
         CONTAINER_NAME=$(kubectl get deployment weather-api \
           -n devops-demo \
           -o jsonpath='{.spec.template.spec.containers[0].name}')
 
-        echo "Updating image for container: $CONTAINER_NAME"
+        test -n "$CONTAINER_NAME" || {
+          echo "Could not find a container in Deployment weather-api."
+          exit 1
+        }
+
+        echo "Updating the Weather API image..."
 
         kubectl set image deployment/weather-api \
           "$CONTAINER_NAME=$(containerRegistry)/$(imageRepository):$(imageTag)" \
           -n devops-demo
 
-        echo "Waiting for deployment rollout..."
+        echo "Waiting for rollout..."
 
         kubectl rollout status deployment/weather-api \
           -n devops-demo \
@@ -97,3 +112,4 @@ steps:
 
     env:
       SYSTEM_ACCESSTOKEN: $(System.AccessToken)
+      SYSTEM_OIDCREQUESTURI: $(System.OidcRequestUri)
