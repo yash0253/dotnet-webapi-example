@@ -102,17 +102,14 @@ steps:
           echo "AZURESUBSCRIPTION_SERVICE_CONNECTION_ID: missing"
         fi
 
-        if [ -z "${AZURESUBSCRIPTION_TENANT_ID:-}" ]; then
-          if [ -n "${tenantId:-}" ]; then
-            export AZURE_TENANT_ID="$tenantId"
-            echo "Using AzureCLI@2 tenantId fallback: present"
-          else
-            echo "AzureCLI@2 tenantId fallback: missing"
-            exit 1
-          fi
-        fi
+        test -n "${AZURESUBSCRIPTION_TENANT_ID:-}" || {
+          echo "AZURESUBSCRIPTION_TENANT_ID is required but missing."
+          exit 1
+        }
+        export AZURE_TENANT_ID="$AZURESUBSCRIPTION_TENANT_ID"
 
-        kubelogin convert-kubeconfig -l azurepipelines
+        kubelogin convert-kubeconfig -l azurepipelines \
+          --tenant-id "$AZURESUBSCRIPTION_TENANT_ID"
 
         echo "Reading the existing container name..."
 
