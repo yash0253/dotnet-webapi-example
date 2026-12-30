@@ -1,0 +1,22 @@
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: weather-api
+  namespace: argocd
+spec:
+  project: default
+  source:
+    repoURL: https://github.com/yash0253/dotnet-webapi-example
+    targetRevision: HEAD
+    path: k8s
+    directory:
+      exclude: '{gateway.yaml,httproute.yaml}'
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: devops-demo
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
+    syncOptions:
+      - CreateNamespace=false
