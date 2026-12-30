@@ -1,0 +1,25 @@
+
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: weather-api-deployer
+  namespace: devops-demo
+rules:
+  - apiGroups: ["apps"]
+    resources: ["deployments"]
+    resourceNames: ["weather-api"]
+    verbs: ["get", "list", "watch", "patch"]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: weather-api-deployer
+  namespace: devops-demo
+subjects:
+  - kind: User
+    name: b589505b-a824-49ad-a94e-6e818691f309
+    apiGroup: rbac.authorization.k8s.io
+roleRef:
+  kind: Role
+  name: weather-api-deployer
+  apiGroup: rbac.authorization.k8s.io

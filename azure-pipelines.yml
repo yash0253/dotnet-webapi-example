@@ -13,18 +13,22 @@ variables:
   imageTag: '$(Build.BuildId)'
 
 steps:
+  # CI: Install .NET SDK
   - task: UseDotNet@2
     displayName: 'Install .NET 10 SDK'
     inputs:
       packageType: 'sdk'
       version: '10.x'
 
+  # CI: Restore packages
   - script: dotnet restore dotnet-webapi-example.csproj
     displayName: 'Restore NuGet Packages'
 
+  # CI: Build application
   - script: dotnet build dotnet-webapi-example.csproj --configuration $(buildConfiguration) --no-restore
     displayName: 'Build .NET Application'
 
+  # CI: Build and push Docker image
   - task: Docker@2
     displayName: 'Build and Push Docker Image to ACR'
     inputs:
@@ -37,14 +41,52 @@ steps:
         $(imageTag)
         latest
 
-  - task: Docker@2
-    displayName: 'Build and Push Docker Image'
+  # CD: Deploy to AKS
+  - task: AzureCLI@2
+    displayName: 'Deploy Weather API to AKS'
     inputs:
-      command: 'buildAndPush'
-      containerRegistry: 'sc-weather-acr'
-      repository: 'devops-api'
-      dockerfile: '$(Build.SourcesDirectory)/Dockerfile'
-      buildContext: '$(Build.SourcesDirectory)'
-      tags: |
-         $(Build.BuildId)
-         latest
+      azureSubscription: 'sc-weather-aks'
+      scriptType: 'bash'
+      scriptLocation: 'inlineScript'
+      inlineScript: |
+        set -e
+
+        echo "Getting AKS credentials..."
+
+        az aks get-credentials \
+          --resource-group rg-devops-learning \
+          --name aks-devops-learning \
+          --overwrite-existing
+
+        echo "Installing kubelogin..."
+
+        az aks install-cli \
+          --install-kubectl false \
+          --install-kubelogin true
+
+        echo "Configuring Azure Pipelines authentication..."
+
+        kubelogin convert-kubeconfig -l azurepipelines
+
+        echo "Checking current deployment..."
+
+        CONTAINER_NAME=$(kubectl get deployment weather-api \
+          -n devops-demo \
+          -o jsonpath='{.spec.template.spec.containers[0].name}')
+
+        echo "Updating image for container: $CONTAINER_NAME"
+
+        kubectl set image deployment/weather-api \
+          "$CONTAINER_NAME=$(containerRegistry)/$(imageRepository):$(imageTag)" \
+          -n devops-demo
+
+        echo "Waiting for deployment rollout..."
+
+        kubectl rollout status deployment/weather-api \
+          -n devops-demo \
+          --timeout=180s
+
+        echo "Deployment completed successfully."
+
+    env:
+      SYSTEM_ACCESSTOKEN: $(System.AccessToken)
